@@ -1,0 +1,38 @@
+services:
+  vpn-ui:
+    image: ${DOCKER_IMAGE:-abess69/vpn-ui:latest}
+    container_name: vpn-ui
+    restart: unless-stopped
+    # vpn-ui needs full host capabilities (nftables, TPROXY, ip rule,
+    # /dev/net/tun, kernel modules) and direct access to the VPS network stack.
+    privileged: true
+    network_mode: host
+
+    environment:
+      # Panel admin (used only on first start; ignored if /data/vpn-ui.db exists)
+      VPNUI_ADMIN_USER: ${VPNUI_ADMIN_USER:-admin}
+      VPNUI_ADMIN_PASS: ${VPNUI_ADMIN_PASS:-admin}
+      VPNUI_PORT: ${VPNUI_PORT:-2053}
+      VPNUI_WEB_PATH: ${VPNUI_WEB_PATH:-panel}
+      # Set to true to randomize port/username/password/web path on first start
+      VPNUI_RANDOM: ${VPNUI_RANDOM:-false}
+      # Set to selfsign to enable HTTPS with a self-signed certificate
+      VPNUI_TLS: ${VPNUI_TLS:-}
+
+      VPNUI_DB_FOLDER: /data
+      VPNUI_LOG_FOLDER: /data/log
+      VPNUI_BIN_FOLDER: /opt/vpn-ui/bin
+      VPNUI_DEBUG: ${VPNUI_DEBUG:-false}
+
+    volumes:
+      - ./data:/data
+      # Host kernel modules + headers: needed for modprobe and (optionally)
+      # building the AmneziaWG DKMS module for the running host kernel.
+      - /lib/modules:/lib/modules:ro
+      - /usr/src:/usr/src:ro
+
+    cap_add:
+      - ALL
+
+    devices:
+      - /dev/net/tun:/dev/net/tun
