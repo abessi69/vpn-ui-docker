@@ -1,4 +1,4 @@
-# abess69/vpn-ui — پنل فوق‌سبک VPN (Alpine) / Ultralight VPN Panel
+# abess69/vpn-ui — پنل فوق‌سبک VPN (Ubuntu 24.04) / Ultralight VPN Panel
 
 > **فارسی** | **English** (نسخه انگلیسی در ادامه / English version below)
 
@@ -6,7 +6,9 @@
 
 ## 🇮🇷 توضیحات (فارسی)
 
-ایمیج **فوق‌سبک** [`vpn-ui`](https://github.com/Sir-MmD/vpn-ui) بر پایه **`alpine:latest`** با آخرین باینری رسمی **v1.9.4** (شامل Xray-core و دیمون‌های VPN باندل‌شده). حجم فشرده حدود **150 MB** (بازشده ~546 MB)، **amd64**، و **کاملاً بدون نیاز به Environment Variable** است.
+ایمیج **فوق‌سبک** [`vpn-ui`](https://github.com/Sir-MmD/vpn-ui) بر پایه **`ubuntu:24.04`** (فقط بسته‌های ضروری با `--no-install-recommends`) با آخرین باینری رسمی **v1.9.4** (شامل Xray-core و دیمون‌های VPN باندل‌شده). **Ubuntu 24.04 در لیست رسمی تست‌شدهٔ vpn-ui است و glibc بومی دارد** (بدون هشدار distro و بدون لایه سازگاری). حجم فشرده حدود **178 MB** (بازشده ~670 MB)، **amd64**، و **کاملاً بدون نیاز به Environment Variable** است.
+
+> تگ قدیمی Alpine هنوز برای بازگشت به عقب Available است: `abess69/vpn-ui:alpine` (حدود 150 MB فشرده).
 
 ### ✨ امکانات و پروتکل‌ها
 
@@ -149,7 +151,7 @@ RouterOS 7.25+ مستقیم از Docker Hub پول می‌کند (نیازی ب�
 - کانتینر باید **`--privileged`** باشد تا به `nftables`، TPROXY، policy routing و `/dev/net/tun` دسترسی داشته باشد.
 - برای فعال‌سازی **تمام ۱۷ پروتکل** (ویژه WireGuard(C)، AmneziaWG، GRE، L2TP/IPsec) روی **VPS لینوکسی واقعی** اجرا کنید و ماژول‌های کرنل را بارگذاری نمایید (`modprobe wireguard ip_gre l2tp_ppp ...` یا `host-prep.sh`)، سپس در پنل: **Core Settings → Re-run Setup**.
 - کرنل MikroTik CHR `5.6.3` فاقد `wireguard` / `ip_gre` / `l2tp_ppp` است و DKMS قابل ساخت نیست؛ بنابراین سه پروتکل WireGuard(C)، AmneziaWG و GRE روی CHR در دسترس نخواهند بود (سایر پروتکل‌ها کار می‌کنند).
-- پنل هشدار «Alpine is not on the officially tested distro list» را چاپ می‌کند؛ این فقط هشدار است و تأثیری بر اجرا ندارد.
+- نسخه Ubuntu 24.04 توسط vpn-ui رسماً تست شده است و هشدار «unsupported distro» چاپ نمی‌کند.
 
 ### 🛡️ امنیت
 
@@ -159,13 +161,15 @@ RouterOS 7.25+ مستقیم از Docker Hub پول می‌کند (نیازی ب�
 
 ### 🏷️ تگ‌ها
 
-`abess69/vpn-ui:latest` · `abess69/vpn-ui:v1.9.4`
+`abess69/vpn-ui:latest` · `abess69/vpn-ui:ubuntu` · `abess69/vpn-ui:v1.9.4` (Ubuntu 24.04) · `abess69/vpn-ui:alpine` (نسخه قبلی / previous Alpine build)
 
 ---
 
 ## 🇬🇧 Description (English)
 
-An **ultralight** [`vpn-ui`](https://github.com/Sir-MmD/vpn-ui) Docker image based on **`alpine:latest`** with the latest official **v1.9.4** binary (Xray-core + bundled VPN daemons included). Compressed size ≈ **150 MB** (~546 MB uncompressed), **amd64**, and **no environment variables are required** — it works out of the box.
+An **ultralight** [`vpn-ui`](https://github.com/Sir-MmD/vpn-ui) Docker image based on **`ubuntu:24.04`** (minimal packages via `--no-install-recommends`) with the latest official **v1.9.4** binary (Xray-core + bundled VPN daemons included). **Ubuntu 24.04 is on vpn-ui's officially tested distro list and provides native glibc** (no distro warning, no compatibility shim). Compressed size ≈ **178 MB** (~670 MB uncompressed), **amd64**, and **no environment variables are required** — it works out of the box.
+
+> The previous Alpine build is still available for rollback as `abess69/vpn-ui:alpine` (~150 MB compressed).
 
 ### ✨ Features & Supported Protocols
 
@@ -308,7 +312,7 @@ and dst-nat port `2054` accordingly.
 - The container needs **`--privileged`** for `nftables`, TPROXY, policy routing and `/dev/net/tun`.
 - For **all 17 protocols** (especially WireGuard (C), AmneziaWG, GRE, L2TP/IPsec), run on a **real Linux VPS** with kernel modules loaded (`modprobe wireguard ip_gre l2tp_ppp ...` or `host-prep.sh`), then in the panel go to **Core Settings → Re-run Setup**.
 - MikroTik CHR kernel `5.6.3` lacks `wireguard`, `ip_gre` and `l2tp_ppp` and cannot build DKMS modules, so WireGuard (C), AmneziaWG and GRE are unavailable on CHR; other protocols work.
-- The «Alpine is not on the officially tested distro list» warning is informational only — the panel runs normally.
+- Ubuntu 24.04 is officially tested by vpn-ui — no «unsupported distro» warning.
 
 ### 🛡️ Security
 
@@ -318,4 +322,4 @@ and dst-nat port `2054` accordingly.
 
 ### 🏷️ Tags
 
-`abess69/vpn-ui:latest` · `abess69/vpn-ui:v1.9.4`
+`abess69/vpn-ui:latest` · `abess69/vpn-ui:ubuntu` · `abess69/vpn-ui:v1.9.4` (Ubuntu 24.04) · `abess69/vpn-ui:alpine` (نسخه قبلی / previous Alpine build)

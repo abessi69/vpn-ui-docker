@@ -2,17 +2,17 @@
 
 ساخت ایمیج داکر از پروژه **[Sir-MmD/vpn-ui](https://github.com/Sir-MmD/vpn-ui)** برای اجرا روی یک **VPS لینوکسی**، و اتصال **MikroTik** به‌عنوان کلاینت VPN.
 
-> **نکته مهم:** پنل vpn-ui نیازمند دسترسی به کرنل لینوکس (nftables/TPROXY، policy routing، `/dev/net/tun`، ماژول‌های PPP/WireGuard/IPsec) است؛ بنابراین کانتینر باید با `--privileged` و `--network=host` روی **VPS** اجرا شود و MikroTik از طریق OpenVPN / WireGuard / IKEv2 به آن متصل شود. اجرا داخل `/container` RouterOS 7 هم با ایمیج فوق‌سبک Alpine و `privileged=yes` ممکن است (بخش «اجرا روی MikroTik CHR» را ببینید)، هرچند ماژول‌هایی مانند `wireguard` و `l2tp_ppp` و DKMS/AmneziaWG در کرنل RouterOS موجود نیستند.
+> **نکته مهم:** پنل vpn-ui نیازمند دسترسی به کرنل لینوکس (nftables/TPROXY، policy routing، `/dev/net/tun`، ماژول‌های PPP/WireGuard/IPsec) است؛ بنابراین کانتینر باید با `--privileged` و `--network=host` روی **VPS** اجرا شود و MikroTik از طریق OpenVPN / WireGuard / IKEv2 به آن متصل شود. اجرا داخل `/container` RouterOS 7 هم با ایمیج فوق‌سبک Ubuntu و `privileged=yes` ممکن است (بخش «اجرا روی MikroTik CHR» را ببینید)، هرچند ماژول‌هایی مانند `wireguard` و `l2tp_ppp` و DKMS/AmneziaWG در کرنل RouterOS موجود نیستند.
 >
 > فقط باینری **amd64** توسط پروژه منتشر می‌شود، پس VPS و میزبان بیلد باید `x86_64` باشند.
 >
-> ✅ **ایمیج فوق‌سبک آماده و منتشرشده:** `abess69/vpn-ui:latest` (همچنین `v1.9.4`) — عمومی، حدود **150.5 MB** فشرده، بدون نیاز به هیچ env، با لاگین پیش‌فرض `admin`/`admin`، پورت `2053` و مسیر `/panel`.
+> ✅ **ایمیج فوق‌سبک آماده و منتشرشده:** `abess69/vpn-ui:latest` (همچنین `ubuntu` و `v1.9.4`) بر پایه **Ubuntu 24.04** — عمومی، حدود **178 MB** فشرده، بدون نیاز به هیچ env، با لاگین پیش‌فرض `admin`/`admin`، پورت `2053` و مسیر `/panel`. نسخه قبلی Alpine برای بازگشت به عقب با تگ `abess69/vpn-ui:alpine` (150.5 MB) باقی‌مانده است.
 
 ## فایل‌ها
 
 | فایل | کاربرد |
 | --- | --- |
-| `Dockerfile` | بیلد ایمیج **فوق‌سبک** بر پایه `alpine:latest` + حداقل پکیج‌های لازم + آخرین باین رسمی `vpn-ui-amd64` از گیت‌هاب ( حدود **158 MB** فشرده برای پوش به Docker Hub / 546 MB بازشده) |
+| `Dockerfile` | بیلد ایمیج **فوق‌سبک** بر پایه `ubuntu:24.04` + حداقل پکیج‌های لازم (`--no-install-recommends`) + آخرین باین رسمی `vpn-ui-amd64` از گیت‌هاب (حدود **178 MB** فشرده برای پوش به Docker Hub / 670 MB بازشده) |
 | `entrypoint.sh` | تنظیم خودکار پنل در اولین اجرا (یوزر/پسورد/پورت/مسیر) و سپس اجرای پنل |
 | `docker-compose.yml` | اجرا با `privileged` + `network_mode: host` و ولوم `/data` |
 | `.env.example` | تنظیمات پنل و نام ایمیج |
@@ -52,7 +52,7 @@ docker buildx build --platform linux/amd64 --push \
 
 ```powershell
 docker run -d --name vpn-ui-test --privileged --network=host `
-  -v "$env:TEMP\vpn-ui-data:/data" vpn-ui:ultralight
+  -v "$env:TEMP\vpn-ui-data:/data" abess69/vpn-ui:ubuntu
 docker logs -f vpn-ui-test
 ```
 
@@ -114,14 +114,14 @@ Password: admin
 
 ---
 
-## ایمیج فوق‌سبک Alpine و اجرا روی MikroTik CHR (`/container`)
+## ایمیج فوق‌سبک Ubuntu 24.04 و اجرا روی MikroTik CHR (`/container`)
 
-`Dockerfile` به‌جای نصب سیستم‌عامل کامل و تمام پیش‌نیازها، از **`alpine:latest`** (حدود 13 MB) شروع می‌کند، فقط ابزارهای کوچک موردنیاز پنل را با `apk` نصب می‌کند (`nftables`, `iptables`, `iproute2`, `kmod`, `procps`, `ppp`, `xl2tpd`, `openvpn`, `wireguard-tools`, `openssl`, `cronie`, `socat`, ...) و سپس **آخرین باینری رسمی `vpn-ui-amd64`** را مستقیم از releases گیت‌هاب می‌گیرد. باینری رسمی حدود 330 MB است (شامل Xray، GeoIP/GeoSite و 13 دیمون VPN که در اولین اجرا استخراج می‌شوند) و تنها ~2.9 MB کتابخانه glibc از `debian:12-slim` برای اجرای آن کپی می‌شود (`gcompat` به‌دلیل نبود `fcntl64` کار نمی‌کند).
+`Dockerfile` به‌جای نصب سیستم‌عامل کامل و تمام پیش‌نیازها، از **`ubuntu:24.04`** شروع می‌کند، فقط ابزارهای کوچک موردنیاز پنل را با `apt-get install --no-install-recommends` نصب می‌کند (`nftables`, `iptables`, `iproute2`, `kmod`, `procps`, `ppp`, `xl2tpd`, `openvpn`, `wireguard-tools`, `openssl`, `cron`, `socat`, ...) و سپس **آخرین باینری رسمی `vpn-ui-amd64`** را مستقیم از releases گیت‌هاب می‌گیرد. باینری رسمی حدود 330 MB است (شامل Xray، GeoIP/GeoSite و 13 دیمون VPN که در اولین اجرا استخراج می‌شوند). **Ubuntu 24.04 در لیست رسمی تست‌شدهٔ vpn-ui قرار دارد و glibc بومی ارائه می‌دهد**؛ بنابراین برخلاف Alpine نیازی به کپی glibc از Debian یا لایه سازگاری `gcompat` و هشدار «unsupported distro» نیست.
 
-نتیجه: **حدود 158 MB حجم فشرده قابل پوش به Docker Hub** (546 MB روی دیسک بعد از بازشدن)، **بدون نیاز به هیچ Environment Variable**؛ یوزر/پسورد پیش‌فرض `admin`/`admin`، پورت `2053` و مسیر `/panel` است.
+نتیجه: **حدود 178 MB حجم فشرده قابل پوش به Docker Hub** (670 MB روی دیسک بعد از بازشدن)، **بدون نیاز به هیچ Environment Variable**؛ یوزر/پسورد پیش‌فرض `admin`/`admin`، پورت `2053` و مسیر `/panel` است.
 
 ```bash
-docker build --platform linux/amd64 -t vpn-ui:ultralight .
+docker build --platform linux/amd64 -t abess69/vpn-ui:ubuntu .
 ```
 
 ### انتقال به RouterOS 7 (`/container`)
@@ -141,7 +141,9 @@ RouterOS فقط tar حاصل از `docker save` به فرمت **legacy** را م
 /container/start vpn-ui
 ```
 
-نتیجه تست رویRouterOS 7.25.3 (کرنل `5.6.3-64`): `/dev/net/tun`، `ip_forward=1`، `nftables`، `ip rule`، ماژول‌های `tun`, `ppp_generic`, `nf_tproxy_ipv4`, `esp4`, `xfrm_user` در دسترس‌اند و پنل + Xray + 13 دیمون باندل‌شده اجرا می‌شوند (`http://10.11.4.3:2054/panel/` → HTTP 200). ماژول‌های `wireguard` و `l2tp_ppp` و DKMS/AmneziaWG در این کرنل بارگذاری نشده‌اند و vpn-ui هشدار «Alpine officially unsupported» چاپ می‌کند (فقط هشدار است).
+نتیجه تست رویRouterOS 7.25.3 (کرنل `5.6.3-64`): `/dev/net/tun`، `ip_forward=1`، `nftables`، `ip rule`، ماژول‌های `tun`, `ppp_generic`, `nf_tproxy_ipv4`, `esp4`, `xfrm_user` در دسترس‌اند و پنل + Xray + 13 دیمون باندل‌شده اجرا می‌شوند (`http://10.11.4.3:2054/panel/` → HTTP 200). ماژول‌های `wireguard` و `l2tp_ppp` و DKMS/AmneziaWG در این کرنل بارگذاری نشده‌اند (محدودیت کرنل RouterOS است، نه ایمیج). با ایمیج Ubuntu 24.04 هشدار «unsupported distro» نیز چاپ نمی‌شود.
+
+> **توصیه برای «همه ۱۷ پروتکل»:** vpn-ui را روی VPS لینوکسی واقعی با `--privileged --network=host` و `host-prep.sh` (و هدرهای کرنل برای AmneziaWG) اجرا کنید و MikroTik را به‌عنوان کلاینت متصل نمایید؛ سه پروتکل WireGuard(C)، AmneziaWG و GRE روی کرنل CHR در دسترس نیستند.
 
 ---
 

@@ -1,9 +1,12 @@
 # syntax=docker/dockerfile:1
 #
-# Ultra-light vpn-ui image (https://github.com/Sir-MmD/vpn-ui).
-#   FROM alpine:latest  ->  apk add minimal prerequisites  ->  download latest
-#   official vpn-ui-amd64 release binary (bundles Xray, geo files and all VPN
-#   daemons, extracted on first run).
+# Lightweight Ubuntu 24.04 vpn-ui image (https://github.com/Sir-MmD/vpn-ui).
+#   FROM ubuntu:24.04  ->  apt-get install --no-install-recommends (minimal
+#   host tools only)  ->  download latest official vpn-ui-amd64 release binary
+#   (bundles Xray, geo files and all VPN daemons, extracted on first run).
+#
+# Ubuntu 24.04 is on vpn-ui's officially tested distro list, and the official
+# binary is glibc-linked, so no glibc shim/compat layer is needed.
 #
 # No environment variables are required: default panel login is admin / admin,
 # port 2053, path /panel, database in /data (like bigbugcc/3x-ui).
@@ -11,16 +14,14 @@
 # /container on MikroTik RouterOS 7 with a veth on the containers bridge.
 # Only amd64 is published upstream.
 
-FROM debian:12-slim AS glibc
-
-FROM alpine:latest
+FROM ubuntu:24.04
 
 ARG VPNUI_VERSION=latest
 ARG VPNUI_SHA256=""
 ARG TARGETARCH=amd64
 
-ENV TZ=Asia/Tehran \
-    LD_LIBRARY_PATH=/lib \
+ENV DEBIAN_FRONTEND=noninteractive \
+    TZ=Asia/Tehran \
     VPNUI_BIN=/opt/vpn-ui/vpn-ui-amd64 \
     VPNUI_DB_FOLDER=/data \
     VPNUI_LOG_FOLDER=/data/log \
@@ -30,54 +31,35 @@ ENV TZ=Asia/Tehran \
     VPNUI_PORT=2053 \
     VPNUI_WEB_PATH=panel
 
-# Minimal glibc ABI (2.9 MB) for the official CGO-linked vpn-ui-amd64 binary.
-# gcompat alone fails with "fcntl64: symbol not found"; Alpine's own musl tools
-# use their native ld-musl interpreter and are unaffected by these files.
-COPY --from=glibc /lib/x86_64-linux-gnu/libc.so.6 /lib/libc.so.6
-COPY --from=glibc /lib/x86_64-linux-gnu/libresolv.so.2 /lib/libresolv.so.2
-COPY --from=glibc /lib/x86_64-linux-gnu/libm.so.6 /lib/libm.so.6
-COPY --from=glibc /lib/x86_64-linux-gnu/libpthread.so.0 /lib/libpthread.so.0
-COPY --from=glibc /lib/x86_64-linux-gnu/libdl.so.2 /lib/libdl.so.2
-COPY --from=glibc /lib/x86_64-linux-gnu/librt.so.1 /lib/librt.so.1
-COPY --from=glibc /lib/x86_64-linux-gnu/libnsl.so.1 /lib/libnsl.so.1
-COPY --from=glibc /lib/x86_64-linux-gnu/libnss_dns.so.2 /lib/libnss_dns.so.2
-COPY --from=glibc /lib/x86_64-linux-gnu/libnss_files.so.2 /lib/libnss_files.so.2
-COPY --from=glibc /lib64/ld-linux-x86-64.so.2 /lib64/ld-linux-x86-64.so.2
-COPY --from=glibc /etc/nsswitch.conf /etc/nsswitch.conf
-
-# Only the small host tools vpn-ui uses (~35 MB): network/firewall CLI, TUN/PPP
+# Only the small host tools vpn-ui uses (~40 MB): network/firewall CLI, TUN/PPP
 # helpers and TLS/cron utilities. All major VPN daemons (openvpn, ocserv,
 # xl2tpd, pptpd, accel-ppp, strongswan/libreswan, telemt, ...) are bundled
 # inside the vpn-ui binary and extracted at first start.
-RUN apk add --no-cache \
+RUN set -eux; \
+    apt-get update; \
+    apt-get install -y --no-install-recommends \
         bash \
         ca-certificates \
         curl \
         wget \
         openssl \
         tzdata \
-        libgcc \
-        libstdc++ \
-        zlib \
         nftables \
         iptables \
-        ip6tables \
         iproute2 \
         kmod \
         procps \
         psmisc \
-        coreutils \
-        findutils \
-        grep \
-        sed \
-        cronie \
+        cron \
         socat \
         net-tools \
+        iputils-ping \
         ppp \
-        ppp-pppoe \
         xl2tpd \
         openvpn \
-        wireguard-tools
+        wireguard-tools; \
+    apt-get clean; \
+    rm -rf /var/lib/apt/lists/*
 
 RUN if [ -n "${TARGETARCH}" ] && [ "${TARGETARCH}" != "amd64" ]; then \
         echo "ERROR: Sir-MmD/vpn-ui publishes only an amd64 binary; got TARGETARCH=${TARGETARCH}" >&2; \
