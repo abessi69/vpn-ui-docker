@@ -67,6 +67,7 @@ jobs:
           push: ${{ steps.meta.outputs.push == 'true' }}
           tags: |
             ${{ steps.meta.outputs.image }}:latest
+            ${{ steps.meta.outputs.image }}:ubuntu
             ${{ steps.meta.outputs.image }}:${{ steps.meta.outputs.version }}
           build-args: |
             VPNUI_VERSION=${{ steps.meta.outputs.version }}
