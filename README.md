@@ -60,7 +60,7 @@ docker logs -f vpn-ui-test
 
 ---
 
-## روش ۲: بیل드 و پوش خودکار با GitHub Actions
+## روش ۲: بیلد و پوش خودکار با GitHub Actions
 
 1. محتویات پوشه `vpn-ui-docker` را به ریشه یک ریپازیتوری جدید در گیت‌هاب آپلود کنید (تا `.github/workflows/docker-publish.yml` شناسایی شود).
 2. در **Settings → Secrets and variables → Actions** دو Secret بسازید:
